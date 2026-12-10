@@ -7,7 +7,7 @@ servers:
   - url: https://api.tooldata.io
     description: Producción (sin versión, deprecada; migra a /v2)
 info:
-  version: 2.0.0
+  version: 2.1.0
   title: Tooldata Social Listening API
   description: |
     Tooldata es una empresa, con visión latinoamericana, que desarrolla herramientas para facilitar el acceso y la comprensión
@@ -49,7 +49,7 @@ info:
 
     # Fechas
     Todas las fechas deben enviarse y se devuelven en formato **ISO 8601 UTC** (ejemplo: `2025-11-01T00:00:00.000Z`).
-    `since` debe ser anterior a `until`.
+    `until` debe ser igual o posterior a `since`; si es anterior, la solicitud responde **400** `VALIDATION_ERROR`.
 
     # Paginación
     El endpoint de posts es paginado y su respuesta incluye `total`, `limit`, `page` y `pages`.
@@ -67,7 +67,10 @@ info:
     | `gender` | `m` (masculino), `f` (femenino), `c` (corporativo), `o` (otro), `w` (sin género) | posts, words |
     | `tags[]` | Nombre exacto de la etiqueta; se repite por cada una | posts |
 
-    Con varias etiquetas se devuelven las publicaciones que tienen cualquiera de ellas. En las respuestas el
+    Con varias etiquetas se devuelven las publicaciones que tienen cualquiera de ellas. Cada valor de `tags[]` es un
+    nombre completo: la coma **no** separa etiquetas (`tags[]=Web, página y portal` filtra por esa única etiqueta).
+    Se admiten hasta **500** etiquetas por solicitud y nombres de hasta **100** caracteres; ten en cuenta que una URL
+    muy larga puede rechazarse antes de llegar a la API. En las respuestas el
     sentimiento `mixed` se devuelve como `neutral`: para obtener todas las publicaciones que verás como neutrales,
     filtra por `sentiment=neutral,mixed`. Los códigos de `gender` no reconocidos y los parámetros no documentados
     se ignoran.
@@ -100,7 +103,9 @@ info:
     # Rate Limiting
     En `/v2` se aplican dos límites:
     * **Por IP de origen**: 10 solicitudes por segundo, con ráfagas de hasta 150 solicitudes adicionales.
-    * **Por API Key**: 3.000 solicitudes cada 15 minutos.
+    * **Por API Key**: 3.000 solicitudes cada 15 minutos. Este cupo solo se aplica a una API Key válida y activa de
+      un cliente activo; las solicitudes con una API Key inexistente, deshabilitada o de una cuenta suspendida
+      cuentan contra un cupo por IP de 800 solicitudes cada 15 minutos.
 
     Al superar cualquiera de ellos se recibe **429 Too Many Requests** con el código `RATE_LIMIT_EXCEEDED` y el
     header `Retry-After`, que indica cuántos segundos esperar. El límite por API Key informa además la espera en
@@ -126,7 +131,7 @@ info:
     # Errores
     | Código HTTP | Código | Descripción |
     |-------------|--------|-------------|
-    | 400 | `VALIDATION_ERROR` | Parámetros no válidos: fechas ausentes o mal formadas, `page` o `limit` fuera de rango |
+    | 400 | `VALIDATION_ERROR` | Parámetros no válidos: fechas ausentes o mal formadas, `until` anterior a `since`, `page` o `limit` fuera de rango, demasiadas etiquetas en `tags[]` |
     | 401 | `FORBIDDEN` | IP de origen no permitida para la API Key |
     | 403 | `MISSING_CREDENTIALS` | API Key no proporcionada |
     | 403 | `INVALID_CREDENTIALS` | API Key no válida, sin el prefijo `ApiKey` o deshabilitada |
@@ -147,16 +152,23 @@ info:
     }
     ```
 
-    Cuando el error afecta a parámetros concretos, `error.details.errors` los detalla:
+    Identifica el error por `error.code`, que es estable; `error.message` es texto orientativo y puede cambiar.
+    Algunos errores incluyen además `error.messageCode`, un código estable del texto del mensaje (por ejemplo
+    `INVALID_REQUEST_DATA` en los errores de validación y `RATE_LIMIT_INTEGRATION` al superar el límite por API Key).
+
+    Cuando el error afecta a parámetros concretos, `error.details.errors` los detalla. Cada elemento incluye `field`,
+    `message`, `type` (la regla incumplida) y, cuando aplica, `context` con los valores de la regla (por ejemplo
+    `limit`):
     ```json
     {
       "success": false,
       "error": {
         "code": "VALIDATION_ERROR",
         "message": "Los datos enviados no son válidos",
+        "messageCode": "INVALID_REQUEST_DATA",
         "details": {
           "errors": [
-            { "field": "since", "message": "since is required", "type": "any.required" }
+            { "field": "until", "message": "until must be greater than or equal to since", "type": "date.untilBeforeSince" }
           ]
         }
       },
@@ -287,7 +299,7 @@ paths:
             example: '1c8ef41de1744e5bb00d198b727555e7'
         - name: since
           in: query
-          description: Fecha de inicio (ISO 8601 UTC). Debe ser anterior a `until`.
+          description: Fecha de inicio (ISO 8601 UTC). No puede ser posterior a `until`.
           required: true
           schema:
             type: string
@@ -295,7 +307,7 @@ paths:
             example: '2025-11-01T00:00:00.000Z'
         - name: until
           in: query
-          description: Fecha de fin (ISO 8601 UTC)
+          description: Fecha de fin (ISO 8601 UTC). Debe ser igual o posterior a `since`; si es anterior responde 400.
           required: true
           schema:
             type: string
@@ -345,7 +357,7 @@ paths:
             default: '-created_at'
         - name: tags[]
           in: query
-          description: 'Filtrar por etiquetas (nombre exacto). Repetir por cada etiqueta: `tags[]=VIP&tags[]=Alerta`. Devuelve las publicaciones que tienen cualquiera de ellas.'
+          description: 'Filtrar por etiquetas (nombre exacto). Repetir por cada etiqueta: `tags[]=VIP&tags[]=Alerta`. Devuelve las publicaciones que tienen cualquiera de ellas. La coma no separa etiquetas: cada valor es un nombre completo. Máximo 500 etiquetas de hasta 100 caracteres.'
           required: false
           schema:
             type: array
@@ -477,7 +489,7 @@ paths:
             example: '1c8ef41de1744e5bb00d198b727555e7'
         - name: since
           in: query
-          description: Fecha de inicio (ISO 8601 UTC). Debe ser anterior a `until`.
+          description: Fecha de inicio (ISO 8601 UTC). No puede ser posterior a `until`.
           required: true
           schema:
             type: string
@@ -485,7 +497,7 @@ paths:
             example: '2025-11-01T00:00:00.000Z'
         - name: until
           in: query
-          description: Fecha de fin (ISO 8601 UTC)
+          description: Fecha de fin (ISO 8601 UTC). Debe ser igual o posterior a `since`; si es anterior responde 400.
           required: true
           schema:
             type: string
