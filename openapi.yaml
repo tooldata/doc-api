@@ -101,16 +101,19 @@ info:
     * **Keywords**: `GET /collections/{collectionId}/keywords` solo existe en `/v2`.
 
     # Rate Limiting
-    En `/v2` se aplican dos límites:
-    * **Por IP de origen**: 10 solicitudes por segundo, con ráfagas de hasta 150 solicitudes adicionales.
-    * **Por API Key**: 3.000 solicitudes cada 15 minutos. Este cupo solo se aplica a una API Key válida y activa de
-      un cliente activo; las solicitudes con una API Key inexistente, deshabilitada o de una cuenta suspendida
-      cuentan contra un cupo por IP de 800 solicitudes cada 15 minutos.
+    En `/v2` hay límites de uso por API Key y por IP de origen. Las solicitudes con una API Key inexistente,
+    deshabilitada o de una cuenta suspendida cuentan contra el límite por IP.
 
-    Al superar cualquiera de ellos se recibe **429 Too Many Requests** con el código `RATE_LIMIT_EXCEEDED` y el
-    header `Retry-After`, que indica cuántos segundos esperar. El límite por API Key informa además la espera en
-    `error.retryAfter` y el cupo en los headers `RateLimit-Limit`, `RateLimit-Remaining` y `RateLimit-Reset`.
-    Tras un 429, espera ese tiempo y continúa desde la última página recibida en lugar de reiniciar la descarga.
+    Al superar un límite se recibe **429 Too Many Requests** con el código `RATE_LIMIT_EXCEEDED` y el header
+    `Retry-After`, que indica cuántos segundos esperar; el cuerpo repite esa espera en `error.retryAfter`.
+    `error.messageCode` es `RATE_LIMIT_INTEGRATION` cuando se superó el límite de la API Key y `RATE_LIMIT_REQUESTS`
+    cuando se superó el límite por IP.
+
+    Recomendaciones:
+    * Tras un 429, espera al menos los segundos de `Retry-After` antes de reintentar.
+    * Si se repite, reintenta con espera exponencial (duplicando la espera en cada reintento consecutivo y añadiendo
+      una variación aleatoria).
+    * Continúa desde la última página recibida en lugar de reiniciar la descarga.
 
     # Plataformas soportadas
     Los campos adicionales se incluyen solo cuando la plataforma los informa.
