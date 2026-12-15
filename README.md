@@ -1,63 +1,24 @@
-# Tooldata API Pública — Documentación y Proxy
+# Tooldata API Pública — Documentación
 
-Proyecto que sirve la documentación interactiva (Redoc) y el proxy reverso para la API pública de Tooldata en `api.tooldata.io`.
+Especificación OpenAPI (`openapi.yaml`) y documentación interactiva de la API pública de Tooldata, publicada en
+`https://docs.tooldata.io`.
 
-## Arquitectura
+## Versiones de la API
 
-```
-Cliente → api.tooldata.io
-            │
-            ├── /                          → Redoc (documentación interactiva)
-            ├── /openapi.yaml              → Especificación OpenAPI
-            ├── /collections               → API backend (proxy)
-            ├── /collections/:id/posts     → API backend (proxy)
-            ├── /collections/:id/words     → API backend (proxy)
-            └── /cualquier-otra-ruta       → Redoc (documentación)
-```
+| Prefijo | Estado |
+|---------|--------|
+| `https://api.tooldata.io/v2` | Actual y única disponible |
+| `https://api.tooldata.io/v1` y sin prefijo | Retiradas: responden **410** `Gone` |
 
-Solo las rutas `/collections*` se envían al backend. Todo lo demás sirve la documentación.
+## Publicación
 
-## Desarrollo local
+`docs.tooldata.io` se sirve con GitHub Pages desde la raíz de `master`: `index.html` carga Redoc 3.3.0 (fijado con
+SRI) y lee `openapi.yaml` del mismo repositorio. Cada push a `master` publica la documentación. `CNAME` fija el
+dominio y `.nojekyll` evita el procesado de Jekyll.
 
-Requiere que el stack principal de Tooldata v2 esté corriendo (`deployment.yml`).
+## Ver la documentación en local
 
 ```bash
-# Levantar (se conecta a la red v2_default del stack principal)
-docker compose up -d
-
-# Ver documentación
+python3 -m http.server 8085
 open http://localhost:8085
-
-# Probar API
-curl -H "Authorization: ApiKey <tu_key>" http://localhost:8085/collections
 ```
-
-## Producción
-
-En producción, el dominio `api.tooldata.io` apunta a este Nginx.
-La red Docker debe ser la misma donde corre el contenedor `api` del backend.
-
-Ajustar en `docker-compose.yml`:
-
-```yaml
-networks:
-  default:
-    name: <nombre-red-produccion>
-    external: true
-```
-
-## Endpoints API
-
-| Método | Endpoint | Descripción |
-|--------|----------|-------------|
-| GET | `/collections` | Listar proyectos del cliente |
-| GET | `/collections/:id/posts` | Posts paginados con filtros |
-| GET | `/collections/:id/words` | Nube de palabras |
-
-Autenticación: `Authorization: ApiKey <key>`
-
-Ver documentación completa en `openapi.yaml` o en la interfaz Redoc.
-
-## Publicación de la documentación
-
-`docs.tooldata.io` se sirve con GitHub Pages desde la raíz de `master`: `index.html` carga Redoc 3.3.0 (fijado con SRI) y lee `openapi.yaml` del mismo repositorio. Cada push a `master` publica la documentación. `CNAME` fija el dominio y `.nojekyll` evita el procesado de Jekyll.

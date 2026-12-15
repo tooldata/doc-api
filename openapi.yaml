@@ -1,13 +1,9 @@
 openapi: 3.0.3
 servers:
   - url: https://api.tooldata.io/v2
-    description: Producción (v2, actual y recomendada)
-  - url: https://api.tooldata.io/v1
-    description: Producción (v1, deprecada; migra a /v2)
-  - url: https://api.tooldata.io
-    description: Producción (sin versión, deprecada; migra a /v2)
+    description: Producción
 info:
-  version: 2.1.0
+  version: 2.2.0
   title: Tooldata Social Listening API
   description: |
     Tooldata es una empresa, con visión latinoamericana, que desarrolla herramientas para facilitar el acceso y la comprensión
@@ -80,14 +76,15 @@ info:
 
     | Prefijo | Estado |
     |---------|--------|
-    | `/v2` | **Actual.** Única versión recomendada; es la que describe esta documentación. |
-    | `/v1` | **Deprecada.** Se retirará en una versión futura; migra a `/v2`. |
-    | Sin prefijo | **Deprecada.** Se retirará en una versión futura; migra a `/v2`. |
+    | `/v2` | **Actual.** Única versión disponible; es la que describe esta documentación. |
+    | `/v1` | **Retirada.** Responde **410** `Gone`. |
+    | Sin prefijo | **Retirada.** Responde **410** `Gone`. |
 
     Ejemplo: `https://api.tooldata.io/v2/collections`
 
-    `/v1` y la URL sin prefijo responden con la implementación anterior, que no es equivalente a `/v2`. Al migrar,
-    ten en cuenta estas diferencias:
+    ## Migrar desde v1
+    La API v1 ya no está disponible. Si tu integración todavía llama a `/v1` o a la URL sin prefijo, cámbiala a
+    `/v2` y ten en cuenta estas diferencias:
     * **Errores**: `/v1` responde `{"status": "error", "message": "..."}`, sin `success`, `error.code` ni `timestamp`.
     * **Códigos HTTP**: en `/v1`, una colección inexistente o ajena y la falta de `since` o `until` responden
       **500**; en `/v2` responden 404 y 400.
@@ -640,12 +637,7 @@ paths:
       description: |
         Devuelve los términos de búsqueda (keywords) configurados en una colección, agrupados por plataforma.
         La respuesta incluye siempre las 8 plataformas; las que no tienen keywords devuelven un array vacío.
-
-        Disponible solo en `/v2`.
       operationId: getKeywords
-      servers:
-        - url: https://api.tooldata.io/v2
-          description: Producción (v2, actual y recomendada)
       parameters:
         - name: collectionId
           in: path
