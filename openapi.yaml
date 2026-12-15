@@ -125,8 +125,12 @@ info:
     | LinkedIn | `linkedin`, `linkedin_comment` | `replies` |
     | YouTube | `youtube` | `replies`, `views` |
     | Spotify | `spotify` | — |
+    | Reseñas de Google Play | `google_play` | — |
+    | Reseñas de App Store | `app_store` | — |
 
-    En los medios digitales (`news`) no se incluyen `engagement` ni `user.followers`.
+    En los medios digitales (`news`) y en las reseñas de apps (`google_play`, `app_store`) no se incluyen
+    `engagement` ni `user.followers`. En las reseñas de Google Play, `likes` son los votos de «útil»; en las de
+    App Store, `0`.
 
     # Errores
     | Código HTTP | Código | Descripción |
@@ -678,7 +682,13 @@ paths:
                   linkedin: []
                   youtube: []
                   spotify: []
-                total: 4
+                  google_play:
+                    - keyword: com.empresa.app
+                  app_store:
+                    - keyword: '1234567890'
+                      countries:
+                        - CL
+                total: 6
         '401':
           description: IP no permitida
         '403':
@@ -816,7 +826,8 @@ components:
         followers:
           type: integer
           description: |
-            Cantidad de seguidores. Se omite en los medios digitales (`news`) y cuando la plataforma no lo informa.
+            Cantidad de seguidores. Se omite en los medios digitales (`news`), en las reseñas de apps (`google_play`,
+            `app_store`) y cuando la plataforma no lo informa.
           example: 283852
         location:
           type: string
@@ -878,6 +889,8 @@ components:
             - linkedin_comment
             - youtube
             - spotify
+            - google_play
+            - app_store
           example: twitter
         sentiment:
           type: string
@@ -892,7 +905,8 @@ components:
         engagement:
           type: number
           description: |
-            Tasa de engagement (interacciones / seguidores). Se omite en los medios digitales (`news`).
+            Tasa de engagement (interacciones / seguidores). Se omite en los medios digitales (`news`) y en las
+            reseñas de apps (`google_play`, `app_store`).
           example: 0.003
         score:
           type: number
@@ -1083,6 +1097,13 @@ components:
           nullable: true
           description: Código ISO del país (solo news)
           example: CL
+        countries:
+          type: array
+          items:
+            type: string
+          description: Códigos ISO de los países cuyas reseñas se recolectan (solo app_store)
+          example:
+            - CL
 
     KeywordsResponse:
       type: object
@@ -1094,7 +1115,10 @@ components:
           example: 1c8ef41de1744e5bb00d198b727555e7
         platforms:
           type: object
-          description: Keywords por plataforma. Incluye siempre las 8 claves; sin keywords, el array está vacío.
+          description: |
+            Keywords por plataforma; sin keywords, el array está vacío. Incluye siempre las 8 redes sociales, y
+            `google_play` y `app_store` si la cuenta tiene activas las reseñas de apps. En estas dos, `keyword` es el
+            identificador de la app en la tienda.
           properties:
             twitter:
               type: array
@@ -1125,6 +1149,14 @@ components:
               items:
                 $ref: '#/components/schemas/Keyword'
             spotify:
+              type: array
+              items:
+                $ref: '#/components/schemas/Keyword'
+            google_play:
+              type: array
+              items:
+                $ref: '#/components/schemas/Keyword'
+            app_store:
               type: array
               items:
                 $ref: '#/components/schemas/Keyword'
