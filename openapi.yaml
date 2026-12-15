@@ -131,6 +131,8 @@ info:
     En los medios digitales (`news`) y en las reseñas de apps (`google_play`, `app_store`) no se incluyen
     `engagement` ni `user.followers`. En las reseñas de Google Play, `likes` son los votos de «útil»; en las de
     App Store, `0`.
+    Las reseñas incluyen además `title`, `rating` (1-5), `app_version`, `app` y, si existe, `reply` (respuesta
+    del desarrollador).
 
     # Errores
     | Código HTTP | Código | Descripción |
@@ -979,8 +981,54 @@ components:
             - '2013'
         title:
           type: string
-          description: Titular (news; en facebook y facebook_comment cuando existe)
+          description: Titular (news; en facebook y facebook_comment cuando existe; título de la reseña en app_store, vacío en google_play)
           example: San Felipe supera su meta de la Teletón
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+          description: Estrellas de la reseña (solo google_play y app_store)
+          example: 4
+        app_version:
+          type: string
+          nullable: true
+          description: Versión de la app reseñada, si la tienda la informa (solo google_play y app_store)
+          example: 4.5.7
+        app:
+          type: object
+          description: App reseñada (solo google_play y app_store)
+          properties:
+            id:
+              type: string
+              description: Identificador de la app en la tienda (package id en Google Play, id numérico en App Store)
+              example: com.empresa.app
+            name:
+              type: string
+              example: Mi App
+            store:
+              type: string
+              enum: [google_play, app_store]
+            url:
+              type: string
+              description: Ficha de la app en la tienda
+            country:
+              type: string
+              description: País consultado, código ISO 3166-1 alfa-2 en minúscula
+              example: cl
+            lang:
+              type: string
+              description: Idioma consultado
+              example: es
+        reply:
+          type: object
+          description: Respuesta del desarrollador a la reseña. Solo aparece si existe (google_play y app_store)
+          properties:
+            text:
+              type: string
+              example: Gracias por tu comentario, ya lo corregimos.
+            created_at:
+              type: string
+              format: date-time
         replies:
           type: integer
           description: Cantidad de respuestas/comentarios (twitter, instagram, facebook, facebook_comment, tiktok, tiktok_comment, linkedin, linkedin_comment, youtube)
