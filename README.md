@@ -57,3 +57,7 @@ networks:
 Autenticación: `Authorization: ApiKey <key>`
 
 Ver documentación completa en `openapi.yaml` o en la interfaz Redoc.
+
+## Publicación de la documentación
+
+`docs.tooldata.io` se sirve con GitHub Pages desde la raíz de `master`: `index.html` carga Redoc 3.3.0 (fijado con SRI) y lee `openapi.yaml` del mismo repositorio. Cada push a `master` publica la documentación. `CNAME` fija el dominio y `.nojekyll` evita el procesado de Jekyll.
